@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - 2026-12-12
+
+### Changed
+
+- Updated `gleam_stdlib` dependency.
+
 ## 0.6.0 - 2025-12-16
 
 ### Added
