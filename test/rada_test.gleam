@@ -1,3 +1,4 @@
+import gleam/int
 import gleam/list
 import gleam/order
 import gleam/result
@@ -20,11 +21,11 @@ pub fn main() {
 
 pub fn calendar_date_test() {
   list.flatten([
-    list.range(1897, 1905),
-    list.range(1997, 2025),
-    list.range(-5, 5),
-    list.range(-105, -95),
-    list.range(-405, -395),
+    list_range(1897, 1905),
+    list_range(1997, 2025),
+    list_range(-5, 5),
+    list_range(-105, -95),
+    list_range(-405, -395),
   ])
   |> list.map(calendar_dates_in_year)
   |> list.flatten
@@ -34,14 +35,14 @@ pub fn calendar_date_test() {
 }
 
 pub fn rata_die_test() {
-  list.range(1997, 2025)
+  list_range(1997, 2025)
   |> list.map(fn(year) {
     year
     |> calendar_dates_in_year
     |> list.map(fn(date) { date |> from_calendar_date |> date.to_rata_die })
   })
   |> list.flatten
-  |> should.equal(list.range(
+  |> should.equal(list_range(
     date.from_calendar_date(1997, date.Jan, 1) |> date.to_rata_die,
     date.from_calendar_date(2025, date.Dec, 31) |> date.to_rata_die,
   ))
@@ -54,7 +55,7 @@ pub fn weekday_number_test() {
 }
 
 pub fn week_date_isomorphic_test() {
-  list.flatten([list.range(1997, 2025), list.range(-5, 5)])
+  list.flatten([list_range(1997, 2025), list_range(-5, 5)])
   |> list.map(calendar_dates_in_year)
   |> list.flatten
   |> list.each(fn(date) {
@@ -782,36 +783,36 @@ pub fn from_iso_string_errors_describing_only_one_parser_dead_end_test() {
 
 pub fn from_iso_string_can_form_an_isomorphism_with_to_iso_string_test() {
   list.flatten([
-    list.range(1897, 1905),
-    list.range(1997, 2025),
-    list.range(-5, 5),
+    list_range(1897, 1905),
+    list_range(1997, 2025),
+    list_range(-5, 5),
   ])
   |> list.map(calendar_dates_in_year)
   |> list.flatten
   |> list.each(fn(date) {
     expect_isomorphism(
       fn(val) { val |> result.map(date.to_iso_string) },
-      fn(val) { val |> result.then(date.from_iso_string) },
+      fn(val) { val |> result.try(date.from_iso_string) },
       Ok(from_calendar_date(date)),
     )
   })
 }
 
 pub fn from_iso_string_can_form_an_isomorphism_with_format_yyyy_ddd_test() {
-  list.flatten([list.range(1997, 2005), list.range(-5, 5)])
+  list.flatten([list_range(1997, 2005), list_range(-5, 5)])
   |> list.map(calendar_dates_in_year)
   |> list.flatten
   |> list.each(fn(date) {
     expect_isomorphism(
       fn(val) { val |> result.map(fn(date) { date.format(date, "yyyy-DDD") }) },
-      fn(val) { val |> result.then(date.from_iso_string) },
+      fn(val) { val |> result.try(date.from_iso_string) },
       Ok(from_calendar_date(date)),
     )
   })
 }
 
 pub fn from_iso_string_can_form_an_isomorphism_with_format_yyyy_w_www_e_test() {
-  list.flatten([list.range(1997, 2005), list.range(-5, 5)])
+  list.flatten([list_range(1997, 2005), list_range(-5, 5)])
   |> list.map(calendar_dates_in_year)
   |> list.flatten
   |> list.each(fn(date) {
@@ -819,7 +820,7 @@ pub fn from_iso_string_can_form_an_isomorphism_with_format_yyyy_w_www_e_test() {
       fn(val) {
         val |> result.map(fn(date) { date.format(date, "YYYY-'W'ww-e") })
       },
-      fn(val) { val |> result.then(date.from_iso_string) },
+      fn(val) { val |> result.try(date.from_iso_string) },
       Ok(from_calendar_date(date)),
     )
   })
@@ -1135,7 +1136,7 @@ fn calendar_dates_in_year(year: Int) -> List(t.CalendarDate) {
     date.Dec,
   ]
   |> list.map(fn(month) {
-    list.range(1, t.days_in_month(year, month))
+    list_range(1, t.days_in_month(year, month))
     |> list.map(fn(day) { t.CalendarDate(year, month, day) })
   })
   |> list.flatten
@@ -1149,4 +1150,24 @@ fn expect_isomorphism(x_to_y, y_to_x, x) {
 
 fn expect_idempotence(x_to_x, x) {
   x_to_x(x_to_x(x)) |> should.equal(x_to_x(x))
+}
+
+// Helpers
+
+fn list_range(start: Int, end: Int) -> List(Int) {
+  case end < start {
+    True -> {
+      int.range(from: end, to: start + 1, with: [], run: list.prepend)
+    }
+    False -> {
+      int.range(from: end, to: start - 1, with: [], run: list.prepend)
+    }
+  }
+}
+
+pub fn list_range_test() {
+  list_range(5, 10) |> should.equal([5, 6, 7, 8, 9, 10])
+  list_range(0, 0) |> should.equal([0])
+  list_range(0, 5) |> should.equal([0, 1, 2, 3, 4, 5])
+  list_range(1, -5) |> should.equal([1, 0, -1, -2, -3, -4, -5])
 }
